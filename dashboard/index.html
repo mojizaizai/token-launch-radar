@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Launch Radar — pre-token protocols ranked by implied launch value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="masthead">
+  <div class="brand">
+    <div class="sweep" aria-hidden="true"></div>
+    <div>
+      <h1>TOKEN LAUNCH RADAR</h1>
+      <p class="tagline">Every protocol that records no token yet, ranked by what its launch would be worth if its record stayed as it is — and what to do about each one before it issues.</p>
+    </div>
+  </div>
+  <div class="stamp">Snapshot <strong id="asOf">—</strong> · DefiLlama record, sealed<br>Built for make.fun token-radar-01</div>
+</header>
+
+<section class="stats" id="stats" aria-label="Coverage and model validation"></section>
+
+<section class="controls" aria-label="Filters">
+  <input id="q" type="search" placeholder="Search name or slug…" autocomplete="off">
+  <select id="cat"><option value="">All categories</option></select>
+  <select id="chain"><option value="">All chains</option></select>
+  <label class="check"><input id="watchOnly" type="checkbox"> Watchlist only</label>
+  <label class="check"><input id="earlyOnly" type="checkbox"> Below the $50M floor only</label>
+  <select id="sort">
+    <option value="rank">Sort: implied value</option>
+    <option value="tvl">Sort: TVL</option>
+    <option value="growth">Sort: 7d growth</option>
+    <option value="age">Sort: longest without a token</option>
+    <option value="multiple">Sort: implied multiple</option>
+  </select>
+  <span class="count" id="count"></span>
+</section>
+
+<main>
+  <table id="board">
+    <thead>
+      <tr>
+        <th class="num">#</th><th>Protocol</th><th>Category</th><th>Chains</th>
+        <th class="num">TVL</th><th class="num">7d</th><th class="num">No token for</th>
+        <th class="num">Implied value</th><th class="num">90% range</th><th class="num">× TVL</th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p class="empty" id="empty" hidden>No protocol matches those filters. Loosen one and the radar sweeps again.</p>
+</main>
+
+<aside id="detail" class="detail" hidden aria-label="Protocol detail"></aside>
+
+<section class="method">
+  <h2>How the radar prices a launch that has not happened</h2>
+  <div class="cols">
+    <div>
+      <h3>The model</h3>
+      <p>The snapshot's own traded protocols are the training set: <span id="mComps">—</span> of them carry a
+      market value. A ridge regression in log space fits log market value from log TVL, seven-day TVL growth
+      (in fractions, clipped to [-50%, +100%] so one violent week cannot dominate) and log tracking age.
+      Each category then takes a residual offset — the median of its traded members' errors — shrunk toward
+      zero by n/(n+8), so a category with two traded members borrows most of the global fit and one with
+      fifteen speaks for itself. No protocol name is an input: the same fit prices a protocol the model has
+      never seen, which is the point of a radar.</p>
+      <p>Every implied value carries a 90% range from <span id="mBoot">—</span> bootstrap refits on resampled
+      comparables (fixed seed, so the board is reproducible byte for byte). The range is wide because the
+      traded record is wide: across the training set the market pays anywhere from 0.01× to 50× TVL, and the
+      radar says so instead of hiding it.</p>
+    </div>
+    <div>
+      <h3>Out-of-sample checks</h3>
+      <p id="mValid">—</p>
+      <h3>The screen</h3>
+      <p>A protocol joins the board when it records no token (the snapshot carries no gecko id, no symbol,
+      no market value for it) and is not a wrapped, staked or bridged product of a token that already trades:
+      bridge, canonical bridge, liquid staking, liquid restaking, restaked BTC and exchange categories are
+      set aside, as are versioned names and names carrying a whole word wrapped, staked or staking. The
+      house watchlist (TVL at or above the $50M floor) is covered in full; the rest of the board is the same
+      screen with the floor removed — the early finds are the radar's reason to exist. A record is not proof:
+      the board says a protocol <em>records</em> no token, never that it has none.</p>
+    </div>
+  </div>
+  <h3>Category offsets from the traded set (log points, after shrinkage)</h3>
+  <div class="chips" id="catChips"></div>
+</section>
+
+<footer>
+  <p>Implied values are this radar's own claims, derived only from the sealed snapshot's figures — not
+  predictions that any protocol will issue a token, or when. Farm plans are starting points: check a
+  protocol's own documentation and current incentive programs before committing funds.</p>
+</footer>
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
