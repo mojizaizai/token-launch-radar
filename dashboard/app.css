@@ -44,6 +44,26 @@ h1 { margin: 0; font-size: 25px; letter-spacing: .14em; font-weight: 800; }
 .stat .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; margin-top: 2px; }
 .stat .s { color: var(--muted); font-size: 12px; }
 
+.chart { padding: 16px 32px 10px; border-bottom: 1px solid var(--line); background: var(--panel-2); }
+.chart h2 { margin: 0 0 4px; font-size: 17px; letter-spacing: .02em; }
+.chartnote { margin: 0 0 8px; color: var(--muted); font-size: 13.5px; max-width: 1060px; }
+#scatter svg { width: 100%; height: auto; display: block; }
+#scatter .grid { stroke: #1b2935; stroke-width: 1; }
+#scatter .axlab { fill: var(--muted); font-family: var(--mono); font-size: 11px; }
+#scatter .fitline { stroke: #8496a5; stroke-width: 1.4; stroke-dasharray: 6 5; opacity: .75; }
+#scatter .pt { cursor: pointer; }
+#scatter .pt:hover { stroke: #d7e3ec; stroke-width: 1.4; }
+#scatter .plab { fill: var(--text); font-size: 11.5px; font-weight: 650; }
+.chip.btn { cursor: pointer; background: none; }
+.chip.btn:hover { border-color: var(--radar-dim); color: var(--text); }
+.decomp { margin: 12px 0 4px; }
+.dbar { display: flex; align-items: center; gap: 10px; margin: 5px 0; font-size: 12.5px; color: var(--muted); }
+.dbar .lab { min-width: 168px; }
+.dbar .track { flex: 1; height: 9px; background: #16222c; border-radius: 5px; position: relative; }
+.dbar .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: rgba(46, 230, 168, .35); }
+.dbar .fill.final { background: var(--radar); }
+.dbar b { font-family: var(--mono); color: var(--text); min-width: 76px; text-align: right; font-weight: 650; }
+
 .controls {
   display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
   padding: 14px 32px; border-bottom: 1px solid var(--line); background: var(--panel-2);
