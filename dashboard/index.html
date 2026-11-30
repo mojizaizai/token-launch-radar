@@ -20,6 +20,16 @@
 
 <section class="stats" id="stats" aria-label="Coverage and model validation"></section>
 
+<section class="chart" aria-label="Implied value against TVL">
+  <h2>The shape of the board</h2>
+  <p class="chartnote">One point per protocol: TVL across, the radar's implied launch value up, both on log scales.
+  The dashed line is the model's global fit — each point's value before its category adjustment, regressed on TVL —
+  so a point above the line is priced rich for its size and one below it cheap. Amber points are the house watchlist;
+  the rest are the early finds below its $50M floor. Click any point for the protocol's detail and farm plan.</p>
+  <div id="scatter"></div>
+  <div class="chips" id="boardCats"></div>
+</section>
+
 <section class="controls" aria-label="Filters">
   <input id="q" type="search" placeholder="Search name or slug…" autocomplete="off">
   <select id="cat"><option value="">All categories</option></select>
