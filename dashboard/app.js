@@ -60,6 +60,71 @@ function renderStats() {
     .join('');
 }
 
+const LOG_MIN = Math.log(Math.min(...rows.map((r) => r.ci_low_usd)));
+const LOG_MAX = Math.log(Math.max(...rows.map((r) => r.ci_high_usd)));
+const onBoardScale = (v) => ((Math.log(Math.max(1, v)) - LOG_MIN) / (LOG_MAX - LOG_MIN)) * 100;
+
+function renderScatter() {
+  const W = 1160, H = 350, L = 66, Rm = 14, T = 12, B = 34;
+  const iw = W - L - Rm, ih = H - T - B;
+  const xs = rows.map((r) => Math.log10(Math.max(1, r.tvl_usd)));
+  const ys = rows.map((r) => Math.log10(Math.max(1, r.implied_value_usd)));
+  const x0 = Math.floor(Math.min(...xs)), x1 = Math.ceil(Math.max(...xs));
+  const y0 = Math.floor(Math.min(...ys)), y1 = Math.ceil(Math.max(...ys));
+  const px = (v) => L + ((v - x0) / (x1 - x0)) * iw;
+  const py = (v) => T + ih - ((v - y0) / (y1 - y0)) * ih;
+  // The fit line: least squares of each row's pre-adjustment (base) value on its TVL.
+  const bx = rows.map((r) => Math.log10(Math.max(1, r.tvl_usd)));
+  const by = rows.map((r) => Math.log10(Math.max(1, r.base_value_usd)));
+  const mx = bx.reduce((a, b) => a + b, 0) / bx.length;
+  const my = by.reduce((a, b) => a + b, 0) / by.length;
+  let sxy = 0, sxx = 0;
+  for (let i = 0; i < bx.length; i++) { sxy += (bx[i] - mx) * (by[i] - my); sxx += (bx[i] - mx) ** 2; }
+  const slope = sxy / sxx, icept = my - slope * mx;
+  let g = '';
+  for (let k = x0; k <= x1; k++) g += `<line class="grid" x1="${px(k)}" y1="${T}" x2="${px(k)}" y2="${T + ih}"/><text class="axlab" x="${px(k)}" y="${H - 18}" text-anchor="middle">${money(10 ** k)}</text>`;
+  for (let k = y0; k <= y1; k++) g += `<line class="grid" x1="${L}" y1="${py(k)}" x2="${L + iw}" y2="${py(k)}"/><text class="axlab" x="${L - 8}" y="${py(k) + 4}" text-anchor="end">${money(10 ** k)}</text>`;
+  g += `<text class="axlab" x="${L + iw}" y="${H - 2}" text-anchor="end">TVL in the snapshot →</text>`;
+  g += `<line class="fitline" x1="${px(x0)}" y1="${py(icept + slope * x0)}" x2="${px(x1)}" y2="${py(icept + slope * x1)}"/>`;
+  const ordered = [...rows].sort((a, b) => Number(a.watchlist) - Number(b.watchlist));
+  for (const r of ordered) {
+    g += `<circle class="pt" data-slug="${esc(r.slug)}" cx="${px(Math.log10(Math.max(1, r.tvl_usd))).toFixed(1)}" cy="${py(Math.log10(Math.max(1, r.implied_value_usd))).toFixed(1)}" r="3.4" fill="${r.watchlist ? '#ffb454' : '#2ee6a8'}" fill-opacity="${r.watchlist ? '0.95' : '0.75'}"><title>${esc(r.name)} — TVL ${money(r.tvl_usd)} → implied ${money(r.implied_value_usd)}</title></circle>`;
+  }
+  for (const r of rows.slice(0, 3)) {
+    const cxp = px(Math.log10(Math.max(1, r.tvl_usd)));
+    const cyp = py(Math.log10(Math.max(1, r.implied_value_usd)));
+    const anchorEnd = cxp > L + iw * 0.78;
+    g += `<text class="plab" text-anchor="${anchorEnd ? 'end' : 'start'}" x="${(anchorEnd ? cxp - 8 : cxp + 8).toFixed(1)}" y="${(cyp - 6).toFixed(1)}">${esc(r.name)}</text>`;
+  }
+  $('scatter').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Scatter of implied value against TVL">${g}</svg>`;
+  for (const c of document.querySelectorAll('#scatter .pt')) {
+    c.addEventListener('click', () => openDetail(c.dataset.slug, true));
+  }
+}
+
+function renderBoardCats() {
+  const groups = new Map();
+  for (const r of rows) {
+    const c = r.category || 'Uncategorized';
+    if (!groups.has(c)) groups.set(c, []);
+    groups.get(c).push(r.implied_multiple);
+  }
+  const list = [...groups.entries()]
+    .map(([c, ms]) => ({ c, n: ms.length, med: [...ms].sort((a, b) => a - b)[Math.floor(ms.length / 2)] }))
+    .sort((a, b) => b.n - a.n || (a.c < b.c ? -1 : 1))
+    .slice(0, 10);
+  $('boardCats').innerHTML = list
+    .map((x) => `<button class="chip btn" data-cat="${esc(x.c)}"><b>${esc(x.c)}</b> · ${x.n} on board · median ${x.med.toFixed(2)}× TVL</button>`)
+    .join('');
+  for (const b of document.querySelectorAll('#boardCats .chip')) {
+    b.addEventListener('click', () => {
+      $('cat').value = b.dataset.cat;
+      render();
+      $('board').scrollIntoView({ block: 'start' });
+    });
+  }
+}
+
 function fillFilters() {
   const cats = [...new Set(rows.map((r) => r.category || 'Uncategorized'))].sort();
   $('cat').innerHTML = '<option value="">All categories</option>' + cats.map((c) => `<option>${esc(c)}</option>`).join('');
@@ -123,13 +188,9 @@ function openDetail(slug, push) {
   if (!r) return;
   const d = $('detail');
   const factor = Math.exp(r.category_offset);
-  const lo = Math.log(Math.max(2, r.ci_low_usd));
-  const hi = Math.log(r.ci_high_usd);
-  const pt = Math.log(r.implied_value_usd);
-  const span = Math.max(1e-9, hi - lo);
-  const left = ((lo - lo) / span) * 100;
-  const width = 100;
-  const pointLeft = ((pt - lo) / span) * 100;
+  const left = onBoardScale(r.ci_low_usd);
+  const width = Math.max(1.5, onBoardScale(r.ci_high_usd) - left);
+  const pointLeft = onBoardScale(r.implied_value_usd);
   d.innerHTML = `
     <button class="close" id="closeDetail">Close ✕</button>
     <h2>${esc(r.name)} ${r.watchlist ? '<span class="badge">WATCHLIST</span>' : ''}</h2>
@@ -139,7 +200,11 @@ function openDetail(slug, push) {
         <h3>Implied launch value</h3>
         <div class="big">${money(r.implied_value_usd)}</div>
         <div class="cibar"><div class="range" style="left:${left}%;width:${width}%"></div><div class="point" style="left:${pointLeft}%"></div></div>
-        <div class="cilabels"><span>${money(r.ci_low_usd)}</span><span>90% bootstrap range</span><span>${money(r.ci_high_usd)}</span></div>
+        <div class="cilabels"><span>${money(r.ci_low_usd)}</span><span>90% bootstrap range, placed on the board's full value scale</span><span>${money(r.ci_high_usd)}</span></div>
+        <div class="decomp">
+          <div class="dbar"><span class="lab">Global fit (TVL, growth, age)</span><span class="track"><span class="fill" style="width:${onBoardScale(r.base_value_usd).toFixed(1)}%"></span></span><b>${money(r.base_value_usd)}</b></div>
+          <div class="dbar"><span class="lab">After category adjustment ×${factor.toFixed(2)}</span><span class="track"><span class="fill final" style="width:${onBoardScale(r.implied_value_usd).toFixed(1)}%"></span></span><b>${money(r.implied_value_usd)}</b></div>
+        </div>
         <div class="kv"><span>Global fit for its TVL, growth and age</span><b>${money(r.base_value_usd)}</b></div>
         <div class="kv"><span>Category adjustment (${esc(r.category || 'Uncategorized')})</span><b>×${factor.toFixed(2)}</b></div>
         <div class="kv"><span>TVL in the snapshot</span><b>${money(r.tvl_usd)}</b></div>
@@ -173,5 +238,7 @@ for (const id of ['q', 'cat', 'chain', 'watchOnly', 'earlyOnly', 'sort']) {
   $(id).addEventListener('change', render);
 }
 renderStats();
+renderScatter();
+renderBoardCats();
 fillFilters();
 applyHash();
