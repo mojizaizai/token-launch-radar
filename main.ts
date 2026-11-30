@@ -6,7 +6,7 @@
 //   /output/board.json     the ranked board (the gate reads this)
 //   /output/data.js        the same board plus the model report, for the dashboard
 //   /output/dashboard/     this repository's static page, copied
-//   /output/screenshots/   this repository's three screenshots, copied
+//   /output/screenshots/   this repository's screenshots, copied
 //   /output/dossier.json   the judge's summary, written by vendor/makefun-board.ts
 //
 // Local run: mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input <kit>/input/snapshot.json
