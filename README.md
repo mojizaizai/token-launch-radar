@@ -35,9 +35,12 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input <path-to-snapshot.js
 
 Node 22.18+, standard library only, no network. Writes `board.json`, `data.js`, `dashboard/`,
 `screenshots/` and `dossier.json` (via the vendored `vendor/makefun-board.ts`) to the output
-directory. Open `out/dashboard/index.html` to use the radar: sortable, filterable by category
-and chain, with a detail view and farm plan per protocol.
+directory. Open `out/dashboard/index.html` to use the radar: a scatter of implied value
+against TVL with the global fit drawn through it (every point clickable), category
+quick-filters with on-board counts and median multiples, a sortable, filterable table, and a
+detail view per protocol whose value range and fit decomposition are drawn on the board's
+full scale, beside its farm plan.
 
 Layout: `main.ts` (entry), `lib/model.ts` (screen, fit, validations, bootstrap, board),
 `lib/farm.ts` (per-category farm playbooks priced by chain), `dashboard/` (the page),
-`screenshots/` (the board, a detail view, a filtered view).
+`screenshots/` (the board with its chart, two detail views, a filtered view).
