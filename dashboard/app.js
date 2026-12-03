@@ -188,6 +188,15 @@ function openDetail(slug, push) {
   if (!r) return;
   const d = $('detail');
   const factor = Math.exp(r.category_offset);
+  const t = r.terms;
+  const termsLine = `intercept ${t.intercept.toFixed(2)} · TVL ${t.tvl >= 0 ? '+' : ''}${t.tvl.toFixed(2)} · growth ${t.growth >= 0 ? '+' : ''}${t.growth.toFixed(2)} · age ${t.age >= 0 ? '+' : ''}${t.age.toFixed(2)}`;
+  const catComps = (R.comps || []).filter((c) => (c.category || 'Uncategorized') === (r.category || 'Uncategorized')).slice(0, 6);
+  const compsHtml = catComps.length
+    ? `<h3 class="comphead">Traded comparables in ${esc(r.category || 'Uncategorized')} — the record this price is fitted from</h3>
+       <table class="comps"><thead><tr><th>Protocol</th><th class="num">TVL</th><th class="num">Market value</th><th class="num">× TVL</th></tr></thead>
+       <tbody>${catComps.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${money(c.tvl_usd)}</td><td class="num">${money(c.mcap_usd)}</td><td class="num">${c.multiple.toFixed(2)}×</td></tr>`).join('')}
+       <tr class="self"><td>${esc(r.name)} (implied)</td><td class="num">${money(r.tvl_usd)}</td><td class="num">${money(r.implied_value_usd)}</td><td class="num">${r.implied_multiple.toFixed(2)}×</td></tr></tbody></table>`
+    : `<p class="nocomps">No traded comparable in this category: the price is the global fit alone, with no category adjustment.</p>`;
   const left = onBoardScale(r.ci_low_usd);
   const width = Math.max(1.5, onBoardScale(r.ci_high_usd) - left);
   const pointLeft = onBoardScale(r.implied_value_usd);
@@ -205,6 +214,8 @@ function openDetail(slug, push) {
           <div class="dbar"><span class="lab">Global fit (TVL, growth, age)</span><span class="track"><span class="fill" style="width:${onBoardScale(r.base_value_usd).toFixed(1)}%"></span></span><b>${money(r.base_value_usd)}</b></div>
           <div class="dbar"><span class="lab">After category adjustment ×${factor.toFixed(2)}</span><span class="track"><span class="fill final" style="width:${onBoardScale(r.implied_value_usd).toFixed(1)}%"></span></span><b>${money(r.implied_value_usd)}</b></div>
         </div>
+        <div class="terms">Where the global fit comes from, in log points: ${termsLine} — the four sum to the base value above.</div>
+        ${compsHtml}
         <div class="kv"><span>Global fit for its TVL, growth and age</span><b>${money(r.base_value_usd)}</b></div>
         <div class="kv"><span>Category adjustment (${esc(r.category || 'Uncategorized')})</span><b>×${factor.toFixed(2)}</b></div>
         <div class="kv"><span>TVL in the snapshot</span><b>${money(r.tvl_usd)}</b></div>
