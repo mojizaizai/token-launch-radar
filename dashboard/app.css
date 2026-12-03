@@ -64,6 +64,14 @@ h1 { margin: 0; font-size: 25px; letter-spacing: .14em; font-weight: 800; }
 .dbar .fill.final { background: var(--radar); }
 .dbar b { font-family: var(--mono); color: var(--text); min-width: 76px; text-align: right; font-weight: 650; }
 
+.terms { color: var(--muted); font-size: 12.5px; font-family: var(--mono); margin: 8px 0 2px; }
+.comphead { margin-top: 16px !important; }
+.comps { width: 100%; border-collapse: collapse; font-size: 13px; }
+.comps th { text-align: left; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 4px 6px; border-bottom: 1px solid var(--line); position: static; background: none; }
+.comps td { padding: 5px 6px; border-bottom: 1px solid #141f29; }
+.comps tr.self td { color: var(--radar); font-weight: 650; border-top: 1px solid var(--radar-dim); }
+.nocomps { color: var(--muted); font-size: 13px; margin: 12px 0 0; }
+
 .controls {
   display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
   padding: 14px 32px; border-bottom: 1px solid var(--line); background: var(--panel-2);
