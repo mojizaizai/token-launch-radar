@@ -52,6 +52,16 @@ export interface BoardRow {
   ci_high_usd: number;
   base_value_usd: number;
   category_offset: number;
+  terms: { intercept: number; tvl: number; growth: number; age: number };
+}
+
+export interface CompRow {
+  slug: string;
+  name: string;
+  category: string | null;
+  tvl_usd: number;
+  mcap_usd: number;
+  multiple: number;
 }
 
 export interface Radar {
@@ -62,6 +72,7 @@ export interface Radar {
   live_size: number;
   token_recorded: number;
   watchlist_size: number;
+  comps: CompRow[];
   model: ModelReport;
 }
 
@@ -317,11 +328,19 @@ export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: Rada
     const ci = intervals.get(p.slug) ?? { low: value, high: value };
     const offset = fit.offsets.get(p.category ?? 'Uncategorized') ?? 0;
     const baseValue = Math.max(1, Math.round(Math.exp(logValue - offset)));
-    return { p, value, ci, offset, baseValue };
+    const f = featuresOf(p, asOf, fit.medianAgeYears);
+    const r4 = (x: number) => Math.round(x * 10000) / 10000;
+    const terms = {
+      intercept: r4(fit.beta[0]!),
+      tvl: r4(fit.beta[1]! * f.logTvl),
+      growth: r4(fit.beta[2]! * f.growth),
+      age: r4(fit.beta[3]! * f.logAge),
+    };
+    return { p, value, ci, offset, baseValue, terms };
   });
   scored.sort((a, b) => b.value - a.value || (a.p.slug < b.p.slug ? -1 : 1));
 
-  const board: BoardRow[] = scored.map(({ p, value, ci, offset, baseValue }, i) => ({
+  const board: BoardRow[] = scored.map(({ p, value, ci, offset, baseValue, terms }, i) => ({
     slug: p.slug,
     name: p.name,
     rank: i + 1,
@@ -338,6 +357,7 @@ export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: Rada
     ci_high_usd: Math.min(100_000_000_000_000, Math.round(ci.high)),
     base_value_usd: baseValue,
     category_offset: Math.round(offset * 10000) / 10000,
+    terms,
   }));
 
   const categories = [...fit.offsets.entries()]
@@ -356,6 +376,16 @@ export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: Rada
     live_size: comps.length,
     token_recorded: snapshot.protocols.filter((p) => p.gecko_id !== null || p.symbol !== null).length,
     watchlist_size: snapshot.watchlist.length,
+    comps: [...comps]
+      .sort((a, b) => b.mcap_usd! - a.mcap_usd! || (a.slug < b.slug ? -1 : 1))
+      .map((p) => ({
+        slug: p.slug,
+        name: p.name,
+        category: p.category,
+        tvl_usd: p.tvl_usd,
+        mcap_usd: p.mcap_usd!,
+        multiple: Math.round((p.mcap_usd! / Math.max(1, p.tvl_usd)) * 1000) / 1000,
+      })),
     model: {
       comps: comps.length,
       intercept: Math.round(fit.beta[0]! * 10000) / 10000,
