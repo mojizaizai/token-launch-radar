@@ -39,7 +39,8 @@ directory. Open `out/dashboard/index.html` to use the radar: a scatter of implie
 against TVL with the global fit drawn through it (every point clickable), category
 quick-filters with on-board counts and median multiples, a sortable, filterable table, and a
 detail view per protocol whose value range and fit decomposition are drawn on the board's
-full scale, beside its farm plan.
+full scale, with the fit's term-by-term contributions and the traded comparables in its
+category — the very records its price was fitted from — beside its farm plan.
 
 Layout: `main.ts` (entry), `lib/model.ts` (screen, fit, validations, bootstrap, board),
 `lib/farm.ts` (per-category farm playbooks priced by chain), `dashboard/` (the page),
